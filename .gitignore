@@ -1,0 +1,25 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# Spring Boot
+*.log
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Uploaded files (keep in dev, gitignore in prod)
+src/main/resources/static/uploads/videos/*
+src/main/resources/static/uploads/audio/*
+!src/main/resources/static/uploads/videos/.gitkeep
+!src/main/resources/static/uploads/audio/.gitkeep
