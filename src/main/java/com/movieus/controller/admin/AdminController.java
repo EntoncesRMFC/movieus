@@ -4,13 +4,24 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.movieus.entity.*;
 import com.movieus.service.*;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * 管理员后台控制器
@@ -24,16 +35,19 @@ public class AdminController {
     private final MovieService movieService;
     private final CommentService commentService;
     private final CategoryService categoryService;
+    private final SoundtrackService soundtrackService;
     private final PasswordEncoder passwordEncoder;
 
     public AdminController(AdminService adminService, UserService userService,
                            MovieService movieService, CommentService commentService,
-                           CategoryService categoryService, PasswordEncoder passwordEncoder) {
+                           CategoryService categoryService, SoundtrackService soundtrackService,
+                           PasswordEncoder passwordEncoder) {
         this.adminService = adminService;
         this.userService = userService;
         this.movieService = movieService;
         this.commentService = commentService;
         this.categoryService = categoryService;
+        this.soundtrackService = soundtrackService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -234,5 +248,86 @@ public class AdminController {
         categoryService.removeById(id);
         ra.addFlashAttribute("msg", "分类已删除");
         return "redirect:/admin/categories";
+    }
+
+    /* ==================== 文件上传 ==================== */
+
+    @org.springframework.beans.factory.annotation.Value("${app.upload.path:src/main/resources/static/uploads}")
+    private String uploadRoot;
+
+    /**
+     * 通用文件上传接口
+     * @param file  上传文件
+     * @param type  目录类型：covers / videos / audio
+     * @return { "url": "/uploads/xxx/filename" }
+     */
+    @PostMapping("/upload")
+    @ResponseBody
+    public ResponseEntity<Map<String, String>> upload(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "type", defaultValue = "covers") String type) {
+        if (file.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "文件为空"));
+        }
+
+        // 限制类型
+        if (!List.of("covers", "videos", "audio").contains(type)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "无效的上传类型"));
+        }
+
+        try {
+            // 确保目录存在（解析为绝对路径）
+            Path dir = Paths.get(uploadRoot, type).toAbsolutePath().normalize();
+            Files.createDirectories(dir);
+
+            // 生成唯一文件名
+            String originalName = file.getOriginalFilename();
+            String ext = "";
+            if (originalName != null && originalName.contains(".")) {
+                ext = originalName.substring(originalName.lastIndexOf("."));
+            }
+            String filename = UUID.randomUUID().toString().substring(0, 8) + "_"
+                    + System.currentTimeMillis() + ext;
+
+            // 保存文件
+            File dest = dir.resolve(filename).toFile();
+            file.transferTo(dest);
+
+            String url = "/uploads/" + type + "/" + filename;
+            return ResponseEntity.ok(Map.of("url", url, "filename", filename));
+        } catch (IOException e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "上传失败: " + e.getMessage()));
+        }
+    }
+
+    /* ==================== 主题曲管理 ==================== */
+
+    @GetMapping("/soundtracks")
+    public String soundtrackList(@RequestParam(defaultValue = "1") int page, Model model) {
+        Page<Soundtrack> sp = new Page<>(page, 15);
+        sp = soundtrackService.page(sp,
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Soundtrack>()
+                        .orderByDesc(Soundtrack::getId));
+        model.addAttribute("soundtracks", sp.getRecords());
+        model.addAttribute("currentPage", (int) sp.getCurrent());
+        model.addAttribute("totalPages", (int) sp.getPages());
+        model.addAttribute("movies", movieService.list());
+        return "admin/soundtrack-list";
+    }
+
+    @PostMapping("/soundtracks/save")
+    public String saveSoundtrack(Soundtrack soundtrack, RedirectAttributes ra) {
+        boolean isNew = soundtrack.getId() == null;
+        soundtrackService.saveOrUpdate(soundtrack);
+        ra.addFlashAttribute("msg", isNew ? "主题曲已添加" : "主题曲已更新");
+        return "redirect:/admin/soundtracks";
+    }
+
+    @PostMapping("/soundtracks/delete/{id}")
+    public String deleteSoundtrack(@PathVariable Long id, RedirectAttributes ra) {
+        soundtrackService.removeById(id);
+        ra.addFlashAttribute("msg", "主题曲已删除");
+        return "redirect:/admin/soundtracks";
     }
 }

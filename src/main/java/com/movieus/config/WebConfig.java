@@ -18,7 +18,10 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(@NonNull ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/uploads/**")
-                .addResourceLocations("classpath:/static/uploads/");
+                .addResourceLocations(
+                        "file:src/main/resources/static/uploads/",   // 开发模式源目录
+                        "classpath:/static/uploads/"                  // 打包后 classpath
+                );
     }
 
     @Override

@@ -30,7 +30,8 @@
         <h5 class="text-center mb-4">🎬 管理后台</h5>
         <ul class="nav flex-column">
             <li class="nav-item"><a class="nav-link" href="/admin/dashboard">仪表盘</a></li>
-            <li class="nav-item"><a class="nav-link active" href="/admin/movies">电影管理</a></li>
+            <li class="nav-item"><a class="nav-link active" href="/admin/movies">电影管理</a>
+            <li class="nav-item"><a class="nav-link" href="/admin/soundtracks">主题曲管理</a></li>
             <li class="nav-item"><a class="nav-link" href="/admin/users">用户管理</a></li>
             <li class="nav-item"><a class="nav-link" href="/admin/comments">评论管理</a></li>
             <li class="nav-item"><a class="nav-link" href="/admin/categories">分类管理</a></li>
@@ -79,11 +80,25 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">封面URL</label>
-                    <input type="text" name="coverUrl" class="form-control" th:value="${movie != null ? movie.coverUrl : ''}">
+                    <div class="input-group">
+                        <input type="text" name="coverUrl" id="coverUrl" class="form-control"
+                               th:value="${movie != null ? movie.coverUrl : ''}" placeholder="可粘贴URL或点击右侧上传">
+                        <label class="btn btn-outline-light" for="coverFile" style="border-radius:0 8px 8px 0;">📁 上传</label>
+                        <input type="file" id="coverFile" accept="image/*" style="display:none" onchange="uploadFile(this, 'covers', 'coverUrl')">
+                    </div>
+                    <div id="coverPreview" class="mt-2" th:if="${movie != null && movie.coverUrl != null && !movie.coverUrl.isEmpty()}">
+                        <img th:src="${movie.coverUrl}" style="max-height:80px;border-radius:6px;">
+                    </div>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">视频URL</label>
-                    <input type="text" name="videoUrl" class="form-control" th:value="${movie != null ? movie.videoUrl : ''}">
+                    <div class="input-group">
+                        <input type="text" name="videoUrl" id="videoUrl" class="form-control"
+                               th:value="${movie != null ? movie.videoUrl : ''}" placeholder="可粘贴URL或点击右侧上传">
+                        <label class="btn btn-outline-light" for="videoFile" style="border-radius:0 8px 8px 0;">📁 上传</label>
+                        <input type="file" id="videoFile" accept="video/*" style="display:none" onchange="uploadFile(this, 'videos', 'videoUrl')">
+                    </div>
+                    <progress id="videoProgress" value="0" max="100" style="display:none;width:100%;margin-top:4px;"></progress>
                 </div>
                 <div class="col-12">
                     <label class="form-label">简介</label>
@@ -111,5 +126,65 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    /**
+     * 文件上传：选中文件后自动上传，成功后填入URL
+     */
+    function uploadFile(input, type, targetId) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', type);
+
+        const progressBar = document.getElementById(targetId + 'Progress');
+        const targetInput = document.getElementById(targetId);
+
+        // 显示上传中状态
+        if (progressBar) {
+            progressBar.style.display = 'block';
+            progressBar.value = 0;
+        }
+        targetInput.value = '⏳ 上传中...';
+
+        fetch('/admin/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.url) {
+                targetInput.value = data.url;
+                // 封面预览
+                if (type === 'covers') {
+                    const preview = document.getElementById('coverPreview');
+                    if (!preview) {
+                        const div = document.createElement('div');
+                        div.id = 'coverPreview';
+                        div.className = 'mt-2';
+                        div.innerHTML = '<img src="' + data.url + '" style="max-height:80px;border-radius:6px;">';
+                        targetInput.parentElement.parentElement.appendChild(div);
+                    } else {
+                        preview.innerHTML = '<img src="' + data.url + '" style="max-height:80px;border-radius:6px;">';
+                    }
+                }
+                if (progressBar) {
+                    progressBar.value = 100;
+                    setTimeout(() => progressBar.style.display = 'none', 1500);
+                }
+            } else {
+                alert('上传失败: ' + (data.error || '未知错误'));
+                targetInput.value = '';
+                if (progressBar) progressBar.style.display = 'none';
+            }
+        })
+        .catch(err => {
+            alert('上传失败: ' + err.message);
+            targetInput.value = '';
+            if (progressBar) progressBar.style.display = 'none';
+        });
+    }
+</script>
 </body>
 </html>
