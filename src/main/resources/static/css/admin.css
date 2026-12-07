@@ -1,0 +1,36 @@
+body { background: #0f0f1a; color: #e0e0e0; }
+.sidebar { background: #1a1a2e; min-height: 100vh; }
+.sidebar .nav-link { color: #a0a0b8; }
+.sidebar .nav-link:hover, .sidebar .nav-link.active { color: #e94560; }
+.sidebar .nav-link.active { font-weight: bold; }
+:where(body.dashboard) .sidebar .nav-link.active { color: #e94560; font-weight: bold; }
+.sidebar h5 { color: #f0f0f0; }
+h3 { color: #f0f0f0; margin-bottom: 20px; }
+:where(body.dashboard) h3 { color: #f0f0f0; }
+.table { color: #e0e0e0; }
+.table thead { color: #c0c0d0; border-color: #3a3a5c; }
+.table td, .table th { border-color: #2a2a3e; padding: 10px 12px; }
+.table tbody tr:hover { background: #1e1e36; }
+.form-control, .form-select { background: #12121f; border: 1px solid #3a3a5c; color: #f0f0f0; padding: 8px 12px; border-radius: 6px; }
+.form-control:focus, .form-select:focus { background: #181828; border-color: #e94560; box-shadow: 0 0 0 3px rgba(233,69,96,.15); }
+.btn-primary { background: #e94560; border: none; }
+:where(body.movie-edit) .btn-primary { background: #e94560; border: none; padding: 10px 32px; border-radius: 8px; }
+.btn-primary:hover { background: #c73c54; }
+.card { background: #1e1e36; border: 1px solid #3a3a5c; border-radius: 12px; padding: 24px; }
+:where(body.user-edit) .card { background: #1e1e36; border: 1px solid #3a3a5c; border-radius: 12px; padding: 32px; }
+.card label { color: #c0c0d0; font-size: 14px; }
+.form-control { background: #12121f; border: 1px solid #3a3a5c; color: #f0f0f0; padding: 8px 12px; border-radius: 6px; }
+.form-control:focus { background: #181828; border-color: #e94560; box-shadow: 0 0 0 3px rgba(233,69,96,.15); }
+.btn-sm { padding: 4px 12px; font-size: 13px; }
+.sidebar .nav-link:hover { color: #e94560; }
+.stat-card { background: #1e1e36; border: 1px solid #3a3a5c; border-radius: 12px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,.2); }
+.stat-card small { color: #8888a0; }
+.stat-card h2 { color: #e94560; font-weight: bold; }
+label { color: #c0c0d0; font-size: 14px; margin-bottom: 4px; }
+.form-control, .form-select, textarea.form-control { background: #12121f; border: 1px solid #3a3a5c; color: #f0f0f0; padding: 10px 14px; border-radius: 8px; }
+.form-control:focus, .form-select:focus, textarea.form-control:focus { background: #181828; border-color: #e94560; box-shadow: 0 0 0 3px rgba(233,69,96,.15); }
+textarea.form-control { min-height: 120px; }
+.btn-outline-light { border-color: #4a4a6a; color: #c0c0d0; }
+.btn-outline-light:hover { background: #2a2a4a; color: #f0f0f0; }
+.badge { font-size: 12px; padding: 4px 8px; }
+.form-control[readonly] { background: #0a0a14; color: #8888a0; }

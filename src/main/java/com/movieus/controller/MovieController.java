@@ -1,109 +1,77 @@
 package com.movieus.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.movieus.entity.Category;
 import com.movieus.entity.Movie;
-import com.movieus.entity.Comment;
 import com.movieus.entity.User;
+import com.movieus.mapper.*;
 import com.movieus.service.*;
 import com.movieus.service.recommend.RecommendService;
 import jakarta.servlet.http.HttpSession;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.List;
-
-/**
- * 电影控制器：详情、搜索、播放、分类浏览、评分
- */
 @Controller
-@RequestMapping("/movie")
+@RequiredArgsConstructor
 public class MovieController {
-
     private final MovieService movieService;
-    private final CommentService commentService;
-    private final FavoriteService favoriteService;
-    private final RatingService ratingService;
-    private final SoundtrackService soundtrackService;
-    private final CategoryService categoryService;
+    private final CommentMapper comments;
+    private final FavoriteMapper favorites;
+    private final RatingMapper ratings;
+    private final SoundtrackMapper tracks;
+    private final CategoryMapper categories;
     private final RecommendService recommendService;
 
-    public MovieController(MovieService movieService, CommentService commentService,
-                           FavoriteService favoriteService, RatingService ratingService,
-                           SoundtrackService soundtrackService, CategoryService categoryService,
-                           RecommendService recommendService) {
-        this.movieService = movieService;
-        this.commentService = commentService;
-        this.favoriteService = favoriteService;
-        this.ratingService = ratingService;
-        this.soundtrackService = soundtrackService;
-        this.categoryService = categoryService;
-        this.recommendService = recommendService;
+    @ModelAttribute("categories")
+    public List<Category> categories() {
+        return categories.selectList(null);
     }
 
-    /** 电影详情 + 播放页 */
-    @GetMapping("/{id}")
+    @GetMapping({"/", "/index"})
+    public String index(Model model, HttpSession session) {
+        User currentUser = (User) session.getAttribute("currentUser");
+        model.addAttribute("recommendations", recommendService.getRecommendations(currentUser == null ? null : currentUser.getId()));
+        model.addAttribute("hotMovies", movieService.top(Movie::getViewCount, 8));
+        model.addAttribute("latestMovies", movieService.top(Movie::getCreateTime, 8));
+        model.addAttribute("topRatedMovies", movieService.top(Movie::getAvgRating, 8));
+        return "index";
+    }
+
+    @GetMapping("/soundtrack")
+    public String list(Model model) {
+        model.addAttribute("soundtracks", tracks.selectList(null));
+        return "soundtrack/list";
+    }
+
+    @GetMapping("/movie/{id}")
     public String detail(@PathVariable Long id, Model model, HttpSession session) {
+        movieService.getBaseMapper().countView(id);
         Movie movie = movieService.getById(id);
         if (movie == null || movie.getStatus() == 0) {
-            return "error/404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
 
-        // 播放量 +1
-        movie.setViewCount(movie.getViewCount() + 1);
-        movieService.updateById(movie);
-
-        // 评论列表
-        Page<Comment> commentPage = commentService.getCommentsByMovie(id, 1, 10);
-
-        // 是否已收藏 + 当前用户评分
-        User currentUser = (User) session.getAttribute("currentUser");
-        boolean favorited = false;
-        Double myRating = null;
-        if (currentUser != null) {
-            favorited = favoriteService.isFavorited(currentUser.getId(), id);
-            myRating = ratingService.getUserRating(currentUser.getId(), id);
-        }
-
-        // 相似电影推荐（基于内容）
-        List<Movie> similarMovies = recommendService.getSimilarMovies(id);
-
+        User user = (User) session.getAttribute("currentUser");
         model.addAttribute("movie", movie);
-        model.addAttribute("comments", commentPage.getRecords());
-        model.addAttribute("favorited", favorited);
-        model.addAttribute("myRating", myRating);
-        model.addAttribute("soundtracks", soundtrackService.getByMovie(id));
-        model.addAttribute("similarMovies", similarMovies);
-        model.addAttribute("categories", categoryService.list());
+        model.addAttribute("comments", comments.latestForMovie(id));
+        model.addAttribute("favorited", user != null && favorites.contains(user.getId(), id));
+        model.addAttribute("myRating", user == null ? null : ratings.score(user.getId(), id));
+        model.addAttribute("soundtracks", tracks.forMovie(id));
+        model.addAttribute("similarMovies", recommendService.getSimilarMovies(id));
         return "movie/detail";
     }
 
-    /** 提交评分 */
-    @PostMapping("/{id}/rate")
-    public String rate(@PathVariable Long id, @RequestParam Double score,
-                       HttpSession session, RedirectAttributes ra) {
-        User currentUser = (User) session.getAttribute("currentUser");
-        if (currentUser == null) {
-            return "redirect:/user/login";
-        }
-        ratingService.rate(currentUser.getId(), id, score);
-        ra.addFlashAttribute("msg", "评分成功：" + score + " 分");
-        return "redirect:/movie/" + id;
-    }
-
-    /** 分类浏览 */
-    @GetMapping("/category/{categoryId}")
+    @GetMapping("/movie/category/{categoryId}")
     public String byCategory(@PathVariable Long categoryId, Model model) {
-        List<Movie> movies = movieService.findByCategory(categoryId);
-        model.addAttribute("movies", movies);
-        model.addAttribute("currentCategory", categoryService.getById(categoryId));
-        model.addAttribute("categories", categoryService.list());
+        model.addAttribute("movies", movieService.getBaseMapper().byCategory(categoryId));
+        model.addAttribute("currentCategory", categories.selectById(categoryId));
         return "movie/category";
     }
 
-    /** 搜索 */
-    @GetMapping("/search")
+    @GetMapping("/movie/search")
     public String search(@RequestParam String keyword,
                          @RequestParam(defaultValue = "1") int page,
                          Model model) {
@@ -112,7 +80,6 @@ public class MovieController {
         model.addAttribute("keyword", keyword);
         model.addAttribute("currentPage", (int) moviePage.getCurrent());
         model.addAttribute("totalPages", (int) moviePage.getPages());
-        model.addAttribute("categories", categoryService.list());
         return "movie/search";
     }
 }

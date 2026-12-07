@@ -1,0 +1,41 @@
+<th:block th:fragment="profile(user)">
+    <label class="d-block mb-3 form-label">用户名
+        <input type="text" class="form-control" th:value="${user.username}" readonly>
+    </label>
+    <label class="d-block mb-3 form-label">昵称
+        <input type="text" name="nickname" class="form-control" th:value="${user.nickname}" placeholder="给自己取个名字吧">
+    </label>
+    <label class="d-block mb-3 form-label">邮箱
+        <input type="email" name="email" class="form-control" th:value="${user.email}" placeholder="example@email.com">
+    </label>
+    <div class="mb-3">
+        <label class="form-label">性别</label>
+        <select name="gender" class="form-select">
+            <option value="0" th:selected="${user.gender == 0}">未设置</option>
+            <option value="1" th:selected="${user.gender == 1}">男</option>
+            <option value="2" th:selected="${user.gender == 2}">女</option>
+        </select>
+    </div>
+</th:block>
+
+<form th:fragment="search(url, hint)" class="row g-2 mb-3" th:action="${url}" method="get">
+    <div class="col-auto"><input name="keyword" class="form-control" th:placeholder="${hint}" th:value="${keyword}"></div>
+    <div class="col-auto"><button class="btn btn-primary">搜索</button></div>
+</form>
+<form th:fragment="delete(url, message)" th:action="${url}" method="post" class="d-inline"
+      th:attr="data-message=${message}" onsubmit="return confirm(this.dataset.message)">
+    <button class="btn btn-outline-danger btn-sm">删除</button>
+</form>
+
+<div th:fragment="table(headers, rows)" class="table-responsive">
+    <table class="table">
+        <thead><tr><th th:each="header : ${#strings.arraySplit(headers, ',')}" th:text="${header}"></th></tr></thead>
+        <tbody th:replace="${rows}"></tbody>
+    </table>
+</div>
+
+<label th:fragment="movieField(name, label, type, width, hint, required)" class="form-label" th:classappend="${width}">
+    [[${label}]]
+    <input class="form-control" th:type="${type}" th:name="${name}" th:placeholder="${hint}"
+           th:value="${movie == null ? '' : movie[name]}" th:required="${required}">
+</label>

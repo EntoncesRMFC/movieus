@@ -1,0 +1,14 @@
+body { background: #0f0f1a; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+.login-card { background: #1e1e36; border: 1px solid #3a3a5c; border-radius: 12px; padding: 40px; width: 400px; box-shadow: 0 4px 24px rgba(0,0,0,.3); }
+.login-card h3 { color: #f0f0f0; text-align: center; margin-bottom: 24px; }
+.login-card label { color: #c0c0d0; font-size: 14px; margin-bottom: 4px; }
+.login-card .form-control { background: #12121f; border: 1px solid #3a3a5c; color: #f0f0f0; padding: 10px 14px; border-radius: 8px; }
+.login-card .form-control:focus { background: #181828; border-color: #e94560; color: #f0f0f0; box-shadow: 0 0 0 3px rgba(233,69,96,.15); }
+.login-card .form-control::placeholder { color: #5a5a7a; }
+.btn-login { background: #e94560; border: none; border-radius: 8px; padding: 10px; color: white; font-weight: 600; width: 100%; }
+.btn-login:hover { background: #c73c54; }
+.login-card .footer-text { color: #8888a0; text-align: center; margin-top: 16px; font-size: 14px; }
+.login-card .footer-text a { color: #e94560; text-decoration: none; }
+.login-card .footer-text a:hover { text-decoration: underline; }
+
+.login-card form > label { display: block; margin-bottom: 1rem; }

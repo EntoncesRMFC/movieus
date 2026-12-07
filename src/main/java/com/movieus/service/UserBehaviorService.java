@@ -7,8 +7,6 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class UserBehaviorService extends ServiceImpl<UserBehaviorMapper, UserBehavior> {
-
-    /** 记录用户行为 */
     public void record(Long userId, Long movieId, String behavior, Integer duration) {
         UserBehavior ub = new UserBehavior();
         ub.setUserId(userId);

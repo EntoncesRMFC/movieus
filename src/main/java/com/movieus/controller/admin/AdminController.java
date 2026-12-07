@@ -1,9 +1,22 @@
 package com.movieus.controller.admin;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.toolkit.Db;
 import com.movieus.entity.*;
+import com.movieus.mapper.AdminMapper;
+import com.movieus.mapper.CategoryMapper;
+import com.movieus.mapper.CommentMapper;
+import com.movieus.mapper.SoundtrackMapper;
 import com.movieus.service.*;
 import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -12,46 +25,17 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-/**
- * 管理员后台控制器
- */
 @Controller
 @RequestMapping("/admin")
+@RequiredArgsConstructor
 public class AdminController {
-
-    private final AdminService adminService;
+    private final AdminMapper adminMapper;
     private final UserService userService;
     private final MovieService movieService;
-    private final CommentService commentService;
-    private final CategoryService categoryService;
-    private final SoundtrackService soundtrackService;
+    private final CommentMapper comments;
+    private final CategoryMapper categories;
+    private final SoundtrackMapper tracks;
     private final PasswordEncoder passwordEncoder;
-
-    public AdminController(AdminService adminService, UserService userService,
-                           MovieService movieService, CommentService commentService,
-                           CategoryService categoryService, SoundtrackService soundtrackService,
-                           PasswordEncoder passwordEncoder) {
-        this.adminService = adminService;
-        this.userService = userService;
-        this.movieService = movieService;
-        this.commentService = commentService;
-        this.categoryService = categoryService;
-        this.soundtrackService = soundtrackService;
-        this.passwordEncoder = passwordEncoder;
-    }
-
-    /* ==================== 登录 ==================== */
 
     @GetMapping("/login")
     public String loginPage() {
@@ -61,8 +45,8 @@ public class AdminController {
     @PostMapping("/login")
     public String doLogin(String username, String password,
                           HttpSession session, RedirectAttributes ra) {
-        if (adminService.login(username, password)) {
-            Admin admin = adminService.findByUsername(username);
+        Admin admin = adminMapper.findByUsername(username);
+        if (admin != null && passwordEncoder.matches(password, admin.getPassword())) {
             session.setAttribute("adminUser", admin);
             return "redirect:/admin/dashboard";
         }
@@ -76,32 +60,22 @@ public class AdminController {
         return "redirect:/admin/login";
     }
 
-    /* ==================== 仪表盘 ==================== */
-
     @GetMapping({"/", "/dashboard"})
     public String dashboard(Model model) {
-        model.addAttribute("userCount", userService.count());
-        model.addAttribute("movieCount", movieService.count());
-        model.addAttribute("commentCount", commentService.count());
+        model.addAttribute("counts", List.of(Map.entry("用户总数", userService.count()),
+            Map.entry("电影总数", movieService.count()), Map.entry("评论总数", comments.selectCount(null))));
         return "admin/dashboard";
     }
-
-    /* ==================== 用户管理 ==================== */
 
     @GetMapping("/users")
     public String userList(@RequestParam(defaultValue = "1") int page,
                            @RequestParam(required = false) String keyword,
                            Model model) {
-        Page<User> userPage = new Page<>(page, 10);
+        var query = userService.lambdaQuery();
         if (keyword != null && !keyword.isEmpty()) {
-            userPage = userService.page(userPage,
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User>()
-                    .like(User::getUsername, keyword)
-                    .or().like(User::getNickname, keyword));
-        } else {
-            userPage = userService.page(userPage);
+            query.like(User::getUsername, keyword).or().like(User::getNickname, keyword);
         }
-        model.addAttribute("users", userPage.getRecords());
+        model.addAttribute("users", query.page(new Page<>(page, 10)).getRecords());
         model.addAttribute("keyword", keyword);
         return "admin/user-list";
     }
@@ -109,14 +83,12 @@ public class AdminController {
     @PostMapping("/users/delete/{id}")
     public String deleteUser(@PathVariable Long id, RedirectAttributes ra) {
         userService.removeById(id);
-        ra.addFlashAttribute("msg", "用户已删除");
-        return "redirect:/admin/users";
+        return redirect(ra, "users", "用户已删除");
     }
 
     @GetMapping("/users/edit/{id}")
     public String editUserPage(@PathVariable Long id, Model model) {
-        User user = userService.getById(id);
-        model.addAttribute("editUser", user);
+        model.addAttribute("editUser", userService.getById(id));
         return "admin/user-edit";
     }
 
@@ -130,69 +102,43 @@ public class AdminController {
             existing.setPassword(passwordEncoder.encode(user.getPassword()));
         }
         userService.updateById(existing);
-        ra.addFlashAttribute("msg", "用户信息已更新");
-        return "redirect:/admin/users";
+        return redirect(ra, "users", "用户信息已更新");
     }
-
-    /* ==================== 评论管理 ==================== */
 
     @GetMapping("/comments")
     public String commentList(@RequestParam(defaultValue = "1") int page,
                               @RequestParam(required = false) String keyword,
                               Model model) {
-        Page<Comment> commentPage = new Page<>(page, 10);
-        if (keyword != null && !keyword.isBlank()) {
-            commentPage = commentService.page(commentPage,
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Comment>()
-                    .like(Comment::getContent, keyword)
-                    .orderByDesc(Comment::getCreateTime));
-        } else {
-            commentPage = commentService.page(commentPage,
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Comment>()
-                    .orderByDesc(Comment::getCreateTime));
-        }
-        model.addAttribute("comments", commentPage.getRecords());
+        var query = new LambdaQueryWrapper<Comment>().like(keyword != null && !keyword.isBlank(), Comment::getContent, keyword)
+            .orderByDesc(Comment::getCreateTime);
+        model.addAttribute("comments", comments.selectPage(new Page<>(page, 10), query).getRecords());
         model.addAttribute("keyword", keyword);
         return "admin/comment-list";
     }
 
     @PostMapping("/comments/delete/{id}")
     public String deleteComment(@PathVariable Long id, RedirectAttributes ra) {
-        commentService.removeById(id);
-        ra.addFlashAttribute("msg", "评论已删除");
-        return "redirect:/admin/comments";
+        comments.deleteById(id);
+        return redirect(ra, "comments", "评论已删除");
     }
-
-    /* ==================== 电影管理 ==================== */
 
     @GetMapping("/movies")
     public String movieList(@RequestParam(defaultValue = "1") int page,
                             @RequestParam(required = false) String keyword,
                             Model model) {
-        Page<Movie> moviePage = new Page<>(page, 10);
-        if (keyword != null && !keyword.isEmpty()) {
-            moviePage = movieService.page(moviePage,
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Movie>()
-                    .like(Movie::getTitle, keyword));
-        } else {
-            moviePage = movieService.page(moviePage);
-        }
-        model.addAttribute("movies", moviePage.getRecords());
+        var query = movieService.lambdaQuery().like(keyword != null && !keyword.isEmpty(), Movie::getTitle, keyword);
+        model.addAttribute("movies", query.page(new Page<>(page, 10)).getRecords());
         model.addAttribute("keyword", keyword);
         return "admin/movie-list";
     }
 
-    @GetMapping("/movies/add")
-    public String movieAddPage(Model model) {
-        model.addAttribute("categories", categoryService.list());
-        return "admin/movie-edit";
-    }
-
-    @GetMapping("/movies/edit/{id}")
-    public String movieEditPage(@PathVariable Long id, Model model) {
-        model.addAttribute("movie", movieService.getById(id));
-        model.addAttribute("categories", categoryService.list());
-        model.addAttribute("currentCategoryIds", movieService.getMovieCategoryIds(id));
+    @GetMapping({"/movies/add", "/movies/edit/{id}"})
+    public String movieForm(@PathVariable(required=false) Long id, Model model) {
+        if (id != null) {
+            model.addAttribute("movie", movieService.getById(id));
+            model.addAttribute("currentCategoryIds", movieService.getBaseMapper().categories(id));
+        }
+        model.addAttribute("categories", categories.selectList(null));
         return "admin/movie-edit";
     }
 
@@ -200,67 +146,41 @@ public class AdminController {
     public String saveMovie(Movie movie, @RequestParam(required = false) List<Long> categoryIds,
                             RedirectAttributes ra) {
         boolean isNew = movie.getId() == null;
-        movieService.saveOrUpdate(movie);
+        movieService.saveWithCategories(movie, categoryIds);
 
-        // 处理分类关联
-        if (categoryIds != null && !categoryIds.isEmpty()) {
-            movieService.updateMovieCategories(movie.getId(), categoryIds);
-        }
-
-        ra.addFlashAttribute("msg", isNew ? "电影已添加" : "电影已更新");
-        return "redirect:/admin/movies";
+        return redirect(ra, "movies", isNew ? "电影已添加" : "电影已更新");
     }
 
     @PostMapping("/movies/delete/{id}")
     public String deleteMovie(@PathVariable Long id, RedirectAttributes ra) {
         movieService.removeById(id);
-        ra.addFlashAttribute("msg", "电影已删除");
-        return "redirect:/admin/movies";
+        return redirect(ra, "movies", "电影已删除");
     }
-
-    /* ==================== 分类管理 ==================== */
 
     @GetMapping("/categories")
     public String categoryList(@RequestParam(required = false) String keyword, Model model) {
-        List<Category> categories;
-        if (keyword != null && !keyword.isBlank()) {
-            categories = categoryService.list(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Category>()
-                    .like(Category::getName, keyword)
-                    .orderByAsc(Category::getSortOrder));
-        } else {
-            categories = categoryService.list();
-        }
-        model.addAttribute("categories", categories);
+        boolean search = keyword != null && !keyword.isBlank();
+        model.addAttribute("categories", categories.selectList(new LambdaQueryWrapper<Category>()
+            .like(search, Category::getName, keyword).orderByAsc(search, Category::getSortOrder)));
         model.addAttribute("keyword", keyword);
         return "admin/category-list";
     }
 
     @PostMapping("/categories/save")
     public String saveCategory(Category category, RedirectAttributes ra) {
-        categoryService.saveOrUpdate(category);
-        ra.addFlashAttribute("msg", "分类已保存");
-        return "redirect:/admin/categories";
+        Db.saveOrUpdate(category);
+        return redirect(ra, "categories", "分类已保存");
     }
 
     @PostMapping("/categories/delete/{id}")
     public String deleteCategory(@PathVariable Long id, RedirectAttributes ra) {
-        categoryService.removeById(id);
-        ra.addFlashAttribute("msg", "分类已删除");
-        return "redirect:/admin/categories";
+        categories.deleteById(id);
+        return redirect(ra, "categories", "分类已删除");
     }
-
-    /* ==================== 文件上传 ==================== */
 
     @org.springframework.beans.factory.annotation.Value("${app.upload.path:src/main/resources/static/uploads}")
     private String uploadRoot;
 
-    /**
-     * 通用文件上传接口
-     * @param file  上传文件
-     * @param type  目录类型：covers / videos / audio
-     * @return { "url": "/uploads/xxx/filename" }
-     */
     @PostMapping("/upload")
     @ResponseBody
     public ResponseEntity<Map<String, String>> upload(
@@ -270,28 +190,17 @@ public class AdminController {
             return ResponseEntity.badRequest().body(Map.of("error", "文件为空"));
         }
 
-        // 限制类型
         if (!List.of("covers", "videos", "audio").contains(type)) {
             return ResponseEntity.badRequest().body(Map.of("error", "无效的上传类型"));
         }
 
         try {
-            // 确保目录存在（解析为绝对路径）
-            Path dir = Paths.get(uploadRoot, type).toAbsolutePath().normalize();
-            Files.createDirectories(dir);
+            Path dir = Files.createDirectories(Path.of(uploadRoot, type).toAbsolutePath().normalize());
 
-            // 生成唯一文件名
-            String originalName = file.getOriginalFilename();
-            String ext = "";
-            if (originalName != null && originalName.contains(".")) {
-                ext = originalName.substring(originalName.lastIndexOf("."));
-            }
-            String filename = UUID.randomUUID().toString().substring(0, 8) + "_"
-                    + System.currentTimeMillis() + ext;
-
-            // 保存文件
-            File dest = dir.resolve(filename).toFile();
-            file.transferTo(dest);
+            String ext = org.springframework.util.StringUtils.getFilenameExtension(file.getOriginalFilename());
+            String filename = UUID.randomUUID().toString().substring(0, 8) + "_" + System.currentTimeMillis()
+                + (ext == null ? "" : "." + ext);
+            file.transferTo(dir.resolve(filename));
 
             String url = "/uploads/" + type + "/" + filename;
             return ResponseEntity.ok(Map.of("url", url, "filename", filename));
@@ -301,14 +210,9 @@ public class AdminController {
         }
     }
 
-    /* ==================== 主题曲管理 ==================== */
-
     @GetMapping("/soundtracks")
     public String soundtrackList(@RequestParam(defaultValue = "1") int page, Model model) {
-        Page<Soundtrack> sp = new Page<>(page, 15);
-        sp = soundtrackService.page(sp,
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Soundtrack>()
-                        .orderByDesc(Soundtrack::getId));
+        var sp = tracks.selectPage(new Page<>(page, 15), new LambdaQueryWrapper<Soundtrack>().orderByDesc(Soundtrack::getId));
         model.addAttribute("soundtracks", sp.getRecords());
         model.addAttribute("currentPage", (int) sp.getCurrent());
         model.addAttribute("totalPages", (int) sp.getPages());
@@ -319,15 +223,18 @@ public class AdminController {
     @PostMapping("/soundtracks/save")
     public String saveSoundtrack(Soundtrack soundtrack, RedirectAttributes ra) {
         boolean isNew = soundtrack.getId() == null;
-        soundtrackService.saveOrUpdate(soundtrack);
-        ra.addFlashAttribute("msg", isNew ? "主题曲已添加" : "主题曲已更新");
-        return "redirect:/admin/soundtracks";
+        Db.saveOrUpdate(soundtrack);
+        return redirect(ra, "soundtracks", isNew ? "主题曲已添加" : "主题曲已更新");
     }
 
     @PostMapping("/soundtracks/delete/{id}")
     public String deleteSoundtrack(@PathVariable Long id, RedirectAttributes ra) {
-        soundtrackService.removeById(id);
-        ra.addFlashAttribute("msg", "主题曲已删除");
-        return "redirect:/admin/soundtracks";
+        tracks.deleteById(id);
+        return redirect(ra, "soundtracks", "主题曲已删除");
+    }
+
+    private static String redirect(RedirectAttributes flash, String page, String message) {
+        flash.addFlashAttribute("msg", message);
+        return "redirect:/admin/" + page;
     }
 }

@@ -1,0 +1,25 @@
+<section th:fragment="shelf(title, films, mode)" class="mb-5">
+    <h3 class="section-title mb-3" th:text="${title}"></h3>
+    <div th:replace="~{movies :: grid(${films}, ${mode})}"></div>
+    <p th:if="${mode == 'views' && films.isEmpty()}" class="text-center text-secondary">暂无数据，请先添加电影</p>
+</section>
+
+<div th:fragment="grid(films, mode)" class="row row-cols-2 g-3"
+     th:classappend="${mode == 'similar'} ? 'row-cols-md-6' : 'row-cols-md-4'">
+    <div class="col" th:each="film : ${films}" th:with="url=@{/movie/{id}(id=${film.id})}">
+        <article class="card h-100">
+            <a th:href="${url}"><img class="card-img-top movie-cover" th:alt="${film.title}"
+                th:src="@{${film.coverUrl ?: '/images/default-cover.jpg'}}"></a>
+            <div class="card-body">
+                <h6 class="card-title"><a th:href="${url}" th:text="${film.title}"></a></h6>
+                <small class="text-secondary" th:if="${mode == 'latest'}">[[${film.director}]] · [[${film.releaseYear}]]</small>
+                <small class="text-secondary d-block" th:if="${mode == 'catalog' || mode == 'favorites'}" th:text="${film.director}"></small>
+                <small class="text-warning" th:if="${mode == 'rating' || mode == 'favorites' || (mode == 'catalog' && film.avgRating != null && film.avgRating > 0)}">⭐ [[${film.avgRating}]]</small>
+                <small class="text-secondary" th:if="${mode == 'views' || (mode == 'catalog' && film.viewCount != null)}">[[${film.viewCount}]] 次播放</small>
+                <form th:if="${mode == 'favorites'}" th:action="@{/favorite/toggle/{id}(id=${film.id})}" method="post" class="d-inline">
+                    <button class="btn-remove"><i class="bi bi-heartbreak"></i> 取消</button>
+                </form>
+            </div>
+        </article>
+    </div>
+</div>

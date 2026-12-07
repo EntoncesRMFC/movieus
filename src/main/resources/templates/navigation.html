@@ -1,0 +1,56 @@
+<div th:fragment="publicNav" class="container">
+    <a class="navbar-brand" href="/">🎬 MovieUS</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link" th:classappend="${page == 'index'} ? 'active'" href="/">首页</a></li>
+            <li class="nav-item dropdown" th:if="${categories != null}">
+                <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">分类</a>
+                <ul class="dropdown-menu bg-dark">
+                    <li th:each="cat : ${categories}">
+                        <a class="dropdown-item text-light" th:href="@{/movie/category/{id}(id=${cat.id})}"
+                           th:text="${cat.name}"></a>
+                    </li>
+                </ul>
+            </li>
+            <li class="nav-item"><a class="nav-link" href="/soundtrack">🎵 主题曲</a></li>
+        </ul>
+        <form class="d-flex me-3" action="/movie/search" method="get">
+            <input class="form-control me-2" type="search" name="keyword" th:value="${keyword}"
+                   placeholder="搜索电影/导演/演员..." aria-label="Search">
+            <button class="btn btn-outline-light" type="submit">搜索</button>
+        </form>
+        <div class="d-flex">
+            <th:block th:if="${session.currentUser != null}">
+                <a class="btn btn-outline-light btn-sm me-2" href="/favorite/my">
+                    <i class="bi bi-heart"></i> 我的收藏
+                </a>
+                <a class="btn btn-outline-light btn-sm me-2" href="/user/profile">
+                    <i class="bi bi-person"></i> <span th:text="${session.currentUser.nickname != null ? session.currentUser.nickname : session.currentUser.username}"></span>
+                </a>
+                <a class="btn btn-outline-danger btn-sm" href="/user/logout">退出</a>
+            </th:block>
+            <th:block th:unless="${session.currentUser != null}">
+                <a class="btn btn-primary btn-sm me-2" href="/user/login">登录</a>
+                <a class="btn btn-outline-light btn-sm" href="/user/register">注册</a>
+            </th:block>
+        </div>
+    </div>
+</div>
+
+<th:block th:fragment="sidebar">
+    <h5 class="text-center mb-4">🎬 管理后台</h5>
+    <ul class="nav flex-column">
+        <li class="nav-item"><a class="nav-link" th:classappend="${page == 'dashboard'} ? 'active'" href="/admin/dashboard">仪表盘</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${page.startsWith('movie-')} ? 'active'" href="/admin/movies">电影管理</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${page == 'soundtrack-list'} ? 'active'" href="/admin/soundtracks">主题曲管理</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${page.startsWith('user-')} ? 'active'" href="/admin/users">用户管理</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${page == 'comment-list'} ? 'active'" href="/admin/comments">评论管理</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${page == 'category-list'} ? 'active'" href="/admin/categories">分类管理</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${page == 'account-list'} ? 'active'" href="/admin/account">管理员账号</a></li>
+    </ul>
+    <hr style="border-color:#3a3a5c;">
+    <a class="btn btn-outline-danger btn-sm w-100" href="/admin/logout">退出登录</a>
+</th:block>

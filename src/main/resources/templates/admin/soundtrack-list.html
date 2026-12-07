@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('主题曲管理 — MovieUS', 'admin', 'soundtrack-list', ~{::main})}">
+<main class="p-4 flex-grow-1">
+    <h3>主题曲管理</h3>
+    <form th:fragment="trackForm(track)" class="row g-2 mb-3" action="/admin/soundtracks/save" method="post">
+        <input type="hidden" name="id" th:value="${track?.id}">
+        <label class="col">电影<select class="form-select" name="movieId" required>
+            <option th:each="film : ${movies}" th:value="${film.id}" th:text="${film.title}" th:selected="${film.id == track?.movieId}"></option>
+        </select></label>
+        <label class="col">曲名<input class="form-control" name="title" th:value="${track?.title}" required></label>
+        <label class="col">演唱者<input class="form-control" name="artist" th:value="${track?.artist}"></label>
+        <label class="col">音频 URL<input class="form-control" name="audioUrl" th:value="${track?.audioUrl}" required></label>
+        <label class="col">封面 URL<input class="form-control" name="coverUrl" th:value="${track?.coverUrl}"></label>
+        <div class="col-auto align-self-end"><button class="btn btn-primary" th:text="${track == null ? '添加' : '保存'}"></button></div>
+    </form>
+    <article class="border-top py-2" th:each="track : ${soundtracks}">
+        <form th:replace="~{admin/soundtrack-list :: trackForm(${track})}"></form>
+        <form th:replace="~{fields :: delete(@{/admin/soundtracks/delete/{id}(id=${track.id})}, '确定删除这首主题曲吗？')}"></form>
+    </article>
+    <nav th:if="${totalPages > 1}">
+        <a th:each="n : ${#numbers.sequence(1,totalPages)}" th:href="@{/admin/soundtracks(page=${n})}" th:text="${n}"></a>
+    </nav>
+</main>
+</html>

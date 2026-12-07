@@ -1,0 +1,34 @@
+body { background: #0f0f1a; color: #e0e0e0; }
+:where(body.profile) { background: #0f0f1a; color: #f0f0f0; }
+.navbar { background: #1a1a2e; }
+.navbar-brand { color: #e94560 !important; font-weight: bold; }
+.card { background: #1a1a2e; border: 1px solid #2a2a3e; transition: transform .2s; }
+:where(body.profile) .card { background: #1e1e36; border: 1px solid #3a3a5c; border-radius: 12px; padding: 32px; }
+.card:hover { transform: translateY(-4px); }
+.card-title a { color: #e0e0e0; text-decoration: none; }
+.card-title a:hover { color: #e94560; }
+.btn-primary { background: #e94560; border-color: #e94560; }
+.btn-primary:hover { background: #c73c54; }
+.section-title { border-left: 3px solid #e94560; padding-left: 12px; }
+.movie-cover { height: 300px; object-fit: cover; }
+:where(body.index) .movie-cover { height: 280px; object-fit: cover; }
+.btn-outline-primary { color: #e94560; border-color: #e94560; }
+.btn-outline-primary:hover { background: #e94560; color: white; }
+.comment-box { background: #1a1a2e; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.pagination .page-link { background: #1a1a2e; border-color: #3a3a5c; color: #e0e0e0; }
+.pagination .page-link:hover { background: #e94560; border-color: #e94560; color: white; }
+.pagination .active .page-link { background: #e94560; border-color: #e94560; }
+.track-card { background: #1a1a2e; border: 1px solid #2a2a3e; border-radius: 10px; padding: 20px; margin-bottom: 16px; transition: transform .2s; }
+.track-card:hover { transform: translateX(4px); border-color: #e94560; }
+audio { border-radius: 8px; }
+audio::-webkit-media-controls-panel { background: #1a1a2e; }
+audio::-webkit-media-controls-current-time-display, audio::-webkit-media-controls-time-remaining-display { color: #e0e0e0; }
+.btn-remove { background: transparent; border: 1px solid #e94560; color: #e94560; border-radius: 6px; padding: 4px 12px; font-size: 13px; }
+.btn-remove:hover { background: #e94560; color: white; }
+.card label { color: #c0c0d0; font-size: 14px; }
+.card .form-control, .card .form-select { background: #12121f; border: 1px solid #3a3a5c; color: #f0f0f0; padding: 10px 14px; border-radius: 8px; }
+.card .form-control:focus, .card .form-select:focus { background: #181828; border-color: #e94560; color: #f0f0f0; box-shadow: 0 0 0 3px rgba(233,69,96,.15); }
+.card .form-control[readonly] { background: #0a0a14; color: #8888a0; }
+.btn-save { background: #e94560; border: none; border-radius: 8px; padding: 10px 24px; color: white; font-weight: 600; }
+.btn-save:hover { background: #c73c54; }
+body.detail .movie-cover { height: 200px; }

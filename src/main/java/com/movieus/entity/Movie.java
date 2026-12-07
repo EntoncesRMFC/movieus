@@ -1,13 +1,11 @@
 package com.movieus.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import lombok.Data;
 import java.time.LocalDateTime;
+import lombok.Data;
 
 @Data
-@TableName("movie")
 public class Movie {
-    @TableId(type = IdType.AUTO)
     private Long id;
     private String title;
     private String description;

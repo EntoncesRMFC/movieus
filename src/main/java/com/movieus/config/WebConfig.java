@@ -1,33 +1,30 @@
 package com.movieus.config;
 
+import java.nio.file.Path;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.lang.NonNull;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.config.annotation.*;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+    private final AdminInterceptor admin;
+    private final Path uploads;
 
-    private final AdminInterceptor adminInterceptor;
-
-    public WebConfig(AdminInterceptor adminInterceptor) {
-        this.adminInterceptor = adminInterceptor;
+    public WebConfig(AdminInterceptor admin, @Value("${app.upload.path}") Path uploads) {
+        this.admin = admin;
+        this.uploads = uploads.toAbsolutePath().normalize();
     }
 
     @Override
-    public void addResourceHandlers(@NonNull ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/uploads/**")
-                .addResourceLocations(
-                        "file:src/main/resources/static/uploads/",   // 开发模式源目录
-                        "classpath:/static/uploads/"                  // 打包后 classpath
-                );
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        String directory = uploads.toUri().toString();
+        registry.addResourceHandler("/uploads/**").addResourceLocations(
+            directory.endsWith("/") ? directory : directory + "/", "file:src/main/resources/static/uploads/", "classpath:/static/uploads/");
     }
 
     @Override
-    public void addInterceptors(@NonNull InterceptorRegistry registry) {
-        registry.addInterceptor(adminInterceptor)
-                .addPathPatterns("/admin/**")
-                .excludePathPatterns("/admin/login");  // 登录页本身不拦截
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(admin).addPathPatterns("/admin/**").excludePathPatterns("/admin/login");
     }
+
 }

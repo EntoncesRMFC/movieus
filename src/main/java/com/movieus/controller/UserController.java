@@ -1,37 +1,25 @@
 package com.movieus.controller;
 
 import com.movieus.entity.User;
-import com.movieus.service.CategoryService;
+import com.movieus.mapper.CategoryMapper;
 import com.movieus.service.UserService;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/**
- * 用户控制器：注册、登录、个人信息
- */
 @Controller
 @RequestMapping("/user")
+@RequiredArgsConstructor
 public class UserController {
-
     private final UserService userService;
-    private final CategoryService categoryService;
+    private final CategoryMapper categories;
 
-    public UserController(UserService userService, CategoryService categoryService) {
-        this.userService = userService;
-        this.categoryService = categoryService;
-    }
-
-    @GetMapping("/login")
-    public String loginPage() {
-        return "user/login";
-    }
-
-    @GetMapping("/register")
-    public String registerPage() {
-        return "user/register";
+    @GetMapping({"/login", "/register"})
+    public void accountForm() {
+        // Spring MVC uses the request path as the view name.
     }
 
     @PostMapping("/register")
@@ -39,21 +27,19 @@ public class UserController {
         if (userService.register(user)) {
             ra.addFlashAttribute("msg", "注册成功，请登录");
             return "redirect:/user/login";
-        } else {
-            ra.addFlashAttribute("error", "用户名已存在");
-            return "redirect:/user/register";
         }
+        ra.addFlashAttribute("error", "用户名已存在");
+        return "redirect:/user/register";
     }
 
     @GetMapping("/profile")
     public String profile(Model model, HttpSession session) {
-        // 从 session 获取当前登录用户
         User currentUser = (User) session.getAttribute("currentUser");
         if (currentUser == null) {
             return "redirect:/user/login";
         }
         model.addAttribute("user", currentUser);
-        model.addAttribute("categories", categoryService.list());
+        model.addAttribute("categories", categories.selectList(null));
         return "user/profile";
     }
 
